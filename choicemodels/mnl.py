@@ -181,39 +181,7 @@ class MultinomialLogit(object):
         MultinomialLogitResults() object.
 
         """
-        if (self._estimation_engine == 'PyLogit'):
-
-            m = pylogit.create_choice_model(data = self._df,
-                                            obs_id_col = self._observation_id_col,
-                                            alt_id_col = self._alternative_id_col,
-                                            choice_col = self._choice_col,
-                                            specification = self._model_expression,
-                                            names = self._model_labels,
-                                            model_type = 'MNL')
-
-            m.fit_mle(init_vals = self._initial_coefs)
-            results = MultinomialLogitResults(estimation_engine = self._estimation_engine,
-                                              model_expression = self._model_expression,
-                                              results = m)
-
-        elif (self._estimation_engine == 'ChoiceModels'):
-
-            dm = dmatrix(self._model_expression, data=self._df)
-
-            chosen = np.reshape(self._df[[self._choice_col]].values,
-                                (self._numobs, self._numalts))
-
-            log_lik, fit = mnl_estimate(np.array(dm), chosen, self._numalts)
-
-            result_params = dict(log_likelihood = log_lik,
-                                 fit_parameters = fit,
-                                 x_names = dm.design_info.column_names)
-
-            results = MultinomialLogitResults(estimation_engine = self._estimation_engine,
-                                              model_expression = self._model_expression,
-                                              results = result_params)
-
-        return results
+        pass
 
 
     @property
@@ -222,7 +190,7 @@ class MultinomialLogit(object):
         'ChoiceModels' or 'PyLogit'.
 
         """
-        return self._estimation_engine
+        pass
 
 
 class MultinomialLogitResults(object):
@@ -276,7 +244,7 @@ class MultinomialLogitResults(object):
         Return the raw results as provided by the estimation engine. Dict or object.
 
         """
-        return self.results
+        pass
 
     
     def probabilities(self, data):
@@ -299,36 +267,7 @@ class MultinomialLogitResults(object):
         pandas.Series with indexes matching the input
         
         """
-        # TO DO - make sure this handles pylogit case
-        
-        # TO DO - does MergedChoiceTable guarantee that alternatives for a single scenario
-        # are consecutive? seems like a requirement here; should document it
-        
-        df = data.to_frame()
-        numalts = data.sample_size  # TO DO - make this an official MCT param
-        
-        dm = dmatrix(self.model_expression, data=df)
-        
-        # utility is sum of data values times fitted betas
-        u = np.dot(self.fitted_parameters, np.transpose(dm))
-        
-        # reshape so axis 0 lists alternatives and axis 1 lists choosers
-        u = np.reshape(u, (numalts, u.size // numalts), order='F')
-    
-        # scale the utilities to make exponentiation easier
-        # https://stats.stackexchange.com/questions/304758/softmax-overflow
-        u = u - u.max(axis=0)
-        
-        exponentiated_utility = np.exp(u)
-        sum_exponentiated_utility = np.sum(exponentiated_utility, axis=0)
-        
-        probs = exponentiated_utility / sum_exponentiated_utility
-        
-        # convert back to ordering of the input data
-        probs = probs.flatten(order='F')
-        
-        df['prob'] = probs  # adds indexes
-        return df.prob
+        pass
     
     
     def report_fit(self):
@@ -336,60 +275,7 @@ class MultinomialLogitResults(object):
         Print a report of the model estimation results.
 
         """
-        if (self.estimation_engine == 'PyLogit'):
-            output = self.results.get_statsmodels_summary().as_text()
-
-        elif (self.estimation_engine == 'ChoiceModels'):
-
-            # Pull out individual results components
-            ll = self.results['log_likelihood']['convergence']
-            ll_null = self.results['log_likelihood']['null']
-
-            rho_bar_squared = self.results['log_likelihood']['rho_bar_squared']
-            rho_squared = self.results['log_likelihood']['rho_squared']
-            df_model = self.results['log_likelihood']['df_model']
-            df_resid = self.results['log_likelihood']['df_resid']
-            num_obs = self.results['log_likelihood']['num_obs']
-            bic = self.results['log_likelihood']['bic']
-            aic = self.results['log_likelihood']['aic']
-
-            x_names = self.results['x_names']
-            coefs = self.results['fit_parameters']['Coefficient'].tolist()
-            std_errs = self.results['fit_parameters']['Std. Error'].tolist()
-            t_scores = self.results['fit_parameters']['T-Score'].tolist()
-            p_values = self.results['fit_parameters']['P-Values'].tolist()
-
-            def time_now(*args, **kwds):
-                now = datetime.datetime.now()
-                return now.strftime('%H:%M')
-
-            def date_now(*args, **kwds):
-                now = datetime.datetime.now()
-                return now.strftime('%Y-%m-%d')
-
-            (header, body) = summary_table(dep_var = 'chosen',
-                                           model_name = 'Multinomial Logit',
-                                           method = 'Maximum Likelihood',
-                                           log_likelihood = ll,
-                                           null_log_likelihood = ll_null,
-                                           rho_squared = rho_squared,
-                                           rho_bar_squared = rho_bar_squared,
-                                           df_model = df_model,
-                                           df_resid = df_resid,
-                                           x_names = x_names,
-                                           coefs = coefs,
-                                           std_errs = std_errs,
-                                           t_scores = t_scores,
-                                           p_values = p_values,
-                                           bic = bic,
-                                           aic = aic,
-                                           num_obs = num_obs,
-                                           time = time_now(),
-                                           date = date_now())
-
-            output = header.as_text() + '\n' + body.as_text()
-
-        return output
+        pass
 
 
 def summary_table(title=None, dep_var='', model_name='', method='', date='',
@@ -415,66 +301,7 @@ def summary_table(title=None, dep_var='', model_name='', method='', date='',
     model class as input, and we can't create one from results parameters. Oh well!
 
     """
-    def fmt(value, format_str):
-        # Custom numeric->string formatter that gracefully accepts null values
-        return '' if value is None else format_str.format(value)
-
-    if (title is None):
-        title = "CHOICEMODELS ESTIMATION RESULTS"
-
-    top_left = [['Dep. Var.:', dep_var],
-                ['Model:', model_name],
-                ['Method:', method],
-                ['Date:', date],
-                ['Time:', time],
-                ['AIC:', fmt(aic, "{:,.3f}")],
-                ['BIC:', fmt(bic, "{:,.3f}")]]
-
-    top_right = [['No. Observations:', fmt(num_obs, "{:,}")],
-                 ['Df Residuals:', fmt(df_resid, "{:,}")],
-                 ['Df Model:', fmt(df_model, "{:,}")],
-                 ['Pseudo R-squ.:', fmt(rho_squared, "{:.3f}")],
-                 ['Pseudo R-bar-squ.:', fmt(rho_bar_squared, "{:.3f}")],
-                 ['Log-Likelihood:', fmt(log_likelihood, "{:,.3f}")],
-                 ['LL-Null:', fmt(null_log_likelihood, "{:,.3f}")]]
-
-    # Zip into a single table (each side needs same number of entries)
-    header_cells = [top_left[i] + top_right[i] for i in range(len(top_left))]
-
-    # See end of statsmodels.iolib.table.py for formatting options
-    header_fmt = dict(table_dec_below = '',
-                      data_aligns = 'lrlr',
-                      colwidths = 11,
-                      colsep = '   ',
-                      empty_cell = '')
-
-    header = SimpleTable(header_cells, title=title, txt_fmt=header_fmt)
-
-    col_labels = ['coef', 'std err', 'z', 'P>|z|', 'Conf. Int.']
-    row_labels = x_names
-
-    body_cells = [[fmt(coefs[i], "{:,.4f}"),
-                   fmt(std_errs[i], "{:,.3f}"),
-                   fmt(t_scores[i], "{:,.3f}"),
-                   fmt(p_values[i], "{:,.3f}"),
-                   '']  # conf int placeholder
-                   for i in range(len(x_names))]
-
-    body_fmt = dict(table_dec_below = '=',
-                    header_align = 'r',
-                    data_aligns = 'r',
-                    colwidths = 7,
-                    colsep = '   ')
-
-    body = SimpleTable(body_cells,
-                       headers = col_labels,
-                       stubs = row_labels,
-                       txt_fmt = body_fmt)
-
-    # Ideally we'd want to append these into a single table, but I can't get it to work
-    # without completely messing up the formatting..
-
-    return (header, body)
+    pass
 
 
 """
@@ -496,36 +323,15 @@ logger = logging.getLogger(__name__)
 
 
 def mnl_probs(data, beta, numalts):
-    logging.debug('start: calculate MNL probabilities')
-    clamp = data.typ == 'numpy'
-    utilities = beta.multiply(data)
-    if numalts == 0:
-        raise Exception("Number of alternatives is zero")
-    utilities.reshape(numalts, utilities.size() // numalts)
-
-    # https://stats.stackexchange.com/questions/304758/softmax-overflow
-    utilities = utilities.subtract(utilities.max(0))
-    exponentiated_utility = utilities.exp(inplace=True)
-    if clamp:
-        exponentiated_utility.inftoval(1e20)
-        exponentiated_utility.clamptomin(1e-300)
-    sum_exponentiated_utility = exponentiated_utility.sum(axis=0)
-    probs = exponentiated_utility.divide_by_row(
-        sum_exponentiated_utility, inplace=True)
-    if clamp:
-        probs.nantoval(1e-300)
-        probs.clamptomin(1e-300)
-
-    logging.debug('finish: calculate MNL probabilities')
-    return probs
+    pass
 
 
 def get_hessian(derivative):
-    return np.linalg.inv(np.dot(derivative, np.transpose(derivative)))
+    pass
 
 
 def get_standard_error(hessian):
-    return np.sqrt(np.diagonal(hessian))
+    pass
 
 # data should be column matrix of dimensions NUMVARS x (NUMALTS*NUMOBVS)
 # beta is a row vector of dimensions 1 X NUMVARS
@@ -533,57 +339,7 @@ def get_standard_error(hessian):
 
 def mnl_loglik(beta, data, chosen, numalts, weights=None, lcgrad=False,
                stderr=0):
-    logger.debug('start: calculate MNL log-likelihood')
-    numvars = beta.size
-    numobs = data.size() // numvars // numalts
-
-    beta = np.reshape(beta, (1, beta.size))
-    beta = PMAT(beta, data.typ)
-
-    probs = mnl_probs(data, beta, numalts)
-
-    # lcgrad is the special gradient for the latent class membership model
-    if lcgrad:
-        assert weights
-        gradmat = weights.subtract(probs).reshape(probs.size(), 1)
-        gradarr = data.multiply(gradmat)
-    else:
-        if not weights:
-            gradmat = chosen.subtract(probs).reshape(probs.size(), 1)
-        else:
-            gradmat = chosen.subtract(probs).multiply_by_row(
-                weights).reshape(probs.size(), 1)
-        gradarr = data.multiply(gradmat)
-
-    if stderr:
-        gradmat = data.multiply_by_row(gradmat.reshape(1, gradmat.size()))
-        gradmat.reshape(numvars, numalts * numobs)
-        return get_standard_error(get_hessian(gradmat.get_mat()))
-
-    chosen.reshape(numalts, numobs)
-    if weights is not None:
-        if probs.shape() == weights.shape():
-            loglik = ((probs.log(inplace=True)
-                       .element_multiply(weights, inplace=True)
-                       .element_multiply(chosen, inplace=True))
-                      .sum(axis=1).sum(axis=0))
-        else:
-            loglik = ((probs.log(inplace=True)
-                       .multiply_by_row(weights, inplace=True)
-                       .element_multiply(chosen, inplace=True))
-                      .sum(axis=1).sum(axis=0))
-    else:
-        loglik = (probs.log(inplace=True).element_multiply(
-            chosen, inplace=True)).sum(axis=1).sum(axis=0)
-
-    if loglik.typ == 'numpy':
-        loglik, gradarr = loglik.get_mat(), gradarr.get_mat().flatten()
-    else:
-        loglik = loglik.get_mat()[0, 0]
-        gradarr = np.reshape(gradarr.get_mat(), (1, gradarr.size()))[0]
-
-    logger.debug('finish: calculate MNL log-likelihood')
-    return -1 * loglik, -1 * gradarr
+    pass
 
 
 def mnl_estimate(data, chosen, numalts, GPU=False, coeffrange=(-1000, 1000),
@@ -660,77 +416,4 @@ def mnl_estimate(data, chosen, numalts, GPU=False, coeffrange=(-1000, 1000),
     scipy.optimize.fmin_l_bfgs_b : The optimization routine used.
 
     """
-    logger.debug(
-        'start: MNL fit with len(data)={} and numalts={}'.format(
-            len(data), numalts))
-    atype = 'numpy' if not GPU else 'cuda'
-
-    numvars = data.shape[1]
-    numobs = data.shape[0] // numalts
-
-    if chosen is None:
-        chosen = np.ones((numobs, numalts))  # used for latent classes
-
-    data = np.transpose(data)
-    chosen = np.transpose(chosen)
-
-    data, chosen = PMAT(data, atype), PMAT(chosen, atype)
-    if weights is not None:
-        weights = PMAT(np.transpose(weights), atype)
-
-    if beta is None:
-        beta = np.zeros(numvars)
-    bounds = [coeffrange] * numvars
-
-    # scipy optimization for MNL fit
-    logger.debug('start: scipy optimization for MNL fit')
-    args = (data, chosen, numalts, weights, lcgrad)
-    bfgs_result = scipy.optimize.fmin_l_bfgs_b(mnl_loglik,
-                                               beta,
-                                               args=args,
-                                               fprime=None,
-                                               factr=10,
-                                               approx_grad=False,
-                                               bounds=bounds)
-    logger.debug('finish: scipy optimization for MNL fit')
-
-    if bfgs_result[2]['warnflag'] > 0:
-        logger.warning("mnl did not converge correctly: %s",  bfgs_result)
-    
-    beta = bfgs_result[0]
-    stderr = mnl_loglik(
-        beta, data, chosen, numalts, weights, stderr=1, lcgrad=lcgrad)
-
-    l0beta = np.zeros(numvars)
-    l0 = -1 * mnl_loglik(l0beta, *args)[0]
-    l1 = -1 * mnl_loglik(beta, *args)[0]
-    ll = float(l1[0][0])
-    ll_null = float(l0[0][0])
-    rho_squared = 1.0 - ll / ll_null
-    rho_bar_squared = 1.0 - ((ll - len(beta)) /ll_null)
-    num_obs = numobs
-    df_resid = numobs - len(beta)
-    p_values = 2 * scipy.stats.norm.sf(np.abs(beta / stderr))
-    bic = -2 * ll + np.log(numobs) * len(beta)
-    aic = -2 * ll + 2 * len(beta)
-
-    log_likelihood = {
-        'null': float(l0[0][0]),
-        'convergence': float(l1[0][0]),
-        'ratio': float((1 - (l1 / l0))[0][0]),
-        'rho_bar_squared': rho_bar_squared,
-        'rho_squared': rho_squared,
-        'df_model': len(beta),
-        'df_resid': df_resid,
-        'num_obs':numobs,
-        'bic':bic,
-        'aic':aic}
-
-    fit_parameters = pd.DataFrame({
-        'Coefficient': beta,
-        'Std. Error': stderr,
-        'T-Score': beta / stderr,
-        'P-Values' : p_values })
-
-    logger.debug('finish: MNL fit')
-    return log_likelihood, fit_parameters
+    pass

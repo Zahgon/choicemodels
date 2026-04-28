@@ -36,19 +36,7 @@ def great_circle_vec(lat1, lng1, lat2, lng2, earth_radius=6371009):
         distance or vector of distances from (lat1, lng1) to (lat2, lng2) in
         units of earth_radius
     """
-
-    phi1 = np.deg2rad(90 - lat1)
-    phi2 = np.deg2rad(90 - lat2)
-
-    theta1 = np.deg2rad(lng1)
-    theta2 = np.deg2rad(lng2)
-
-    cos = (np.sin(phi1) * np.sin(phi2) * np.cos(theta1 - theta2) + np.cos(phi1) * np.cos(phi2))
-    arc = np.arccos(cos)
-
-    # return distance in units of earth_radius
-    distance = arc * earth_radius
-    return distance
+    pass
 
 
 
@@ -80,21 +68,7 @@ def great_circle_distance_matrix(df, x, y, earth_radius=6371009,
         Multi-indexed distance vector in units of df's values, with top-level
         index representing "from" and second-level index representing "to".
     """
-
-    # calculate pairwise great-circle distances between each row and every
-    # other row
-    df_dist_matrix = df.apply(lambda row: great_circle_vec(row[y], row[x], df[y], df[x], earth_radius=earth_radius),
-                              axis='columns')
-
-    # convert all distances to integers, if so configured
-    if return_int:
-        df_dist_matrix = df_dist_matrix.fillna(0).astype(int)
-
-    # convert the distance matrix to a multi-indexed vector and return it
-    labels = df.index.values
-    df_dist_matrix.columns = labels
-    df_dist_matrix.index = labels
-    return df_dist_matrix.stack()
+    pass
 
 
 
@@ -116,17 +90,7 @@ def euclidean_distance_matrix(df):
         Multi-indexed distance vector in units of df's values, with top-level
         index representing "from" and second-level index representing "to".
     """
-
-    # calculate pairwise euclidean distances between all rows
-    distance_vector = pdist(X=df, metric='euclidean')
-
-    # convert the distance vector to a square distance matrix
-    dist_matrix = squareform(distance_vector)
-
-    # convert the distance matrix to a multi-indexed vector and return it
-    labels = df.index.values
-    df_dist_matrix = pd.DataFrame(data=dist_matrix, columns=labels, index=labels)
-    return df_dist_matrix.stack()
+    pass
 
 
 
@@ -188,20 +152,7 @@ def distance_matrix(df, method='euclidean', x='lng', y='lat',
         Multi-indexed distance vector in units of df's values, with top-level
         index representing "from" and second-level index representing "to".
     """
-
-    if not df.index.is_unique:
-        raise ValueError('The passed-in DataFrame must have a unique index')
-
-    if method == 'euclidean':
-        return euclidean_distance_matrix(df=df)
-    elif method == 'greatcircle':
-        return great_circle_distance_matrix(df=df, x=x, y=y,
-                                            earth_radius=earth_radius,
-                                            return_int=return_int)
-    elif method == 'network':
-        return network_distance_matrix(df=df, x=x, y=y)
-    else:
-        raise ValueError('argument `method` must be one of "euclidean", "greatcircle", or "network"')
+    pass
 
 
 
@@ -220,10 +171,7 @@ def pairwise(iterable):
     zip
         a zipped iterable of pairwise tuples
     """
-
-    a, b = tee(iterable)
-    next(b, None)
-    return zip(a, b)
+    pass
 
 
 
@@ -259,25 +207,4 @@ def distance_bands(dist_vector, distances):
         values of arrays of geography IDs with the corresponding distances from
         that ID
     """
-
-    # loop through each row in distance matrix, identifying all geographies
-    # within each distance band of the row's geography
-    bands = {}
-    dist_matrix = dist_vector.unstack()
-    for _, row in dist_matrix.iterrows():
-        bands[row.name] = {}
-
-        # for each distance band
-        for band_number, (dist1, dist2) in enumerate(pairwise(distances)):
-
-            # find all the geographies within this distance band
-            mask = (row >= dist1) & (row < dist2)
-            place_ids = row[mask].index.values
-
-            # store value as array of geography IDs keyed by reference geography
-            # ID and distance band number
-            bands[row.name][band_number] = place_ids
-
-    # convert geography bands to a series multi-indexed by geography ID and
-    # distance band number
-    return pd.DataFrame(bands).T.stack()
+    pass

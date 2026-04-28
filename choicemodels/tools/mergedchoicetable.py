@@ -211,12 +211,7 @@ class MergedChoiceTable(object):
         MergedChoiceTable
 
         """
-        obj = cls(observations = None, alternatives = None)
-        obj._merged_table = df
-        
-        # TO DO: sort the dataframe so that rows are automatically in a consistent order
-        
-        return obj
+        pass
 
 
     def _merge_interaction_terms(self, df):
@@ -241,17 +236,7 @@ class MergedChoiceTable(object):
             Same format as input, with interaction term column(s) added.
         
         """
-        if (self.interaction_terms is None):
-            return df
-
-        if not isinstance(self.interaction_terms, list):
-            self.interaction_terms = [self.interaction_terms]
-
-        for intx_table in self.interaction_terms:
-            df = df.join(pd.DataFrame(intx_table), how='left', 
-                         on=intx_table.index.names)
-        
-        return df
+        pass
     
     
     def _build_table_without_sampling(self):
@@ -266,26 +251,7 @@ class MergedChoiceTable(object):
         self.sample_size : None
 
         """
-        oid_name = self.observations.index.name
-        aid_name = self.alternatives.index.name
-        
-        obs_ids = np.repeat(self.observations.index.values, len(self.alternatives))
-        alt_ids = np.tile(self.alternatives.index.values, reps=len(self.observations))
-        
-        df = pd.DataFrame({oid_name: obs_ids, aid_name: alt_ids})
-   
-        df = df.join(self.observations, how='left', on=oid_name)
-        df = df.join(self.alternatives, how='left', on=aid_name)
-        
-        if (self.chosen_alternatives is not None):
-            df['chosen'] = 0
-            df = df.join(self.chosen_alternatives, how='left', on=oid_name)
-            df.loc[df[aid_name] == df[self.chosen_alternatives.name], 'chosen'] = 1
-            df.drop(self.chosen_alternatives.name, axis='columns', inplace=True)
-        
-        df = self._merge_interaction_terms(df)
-        df.set_index([oid_name, aid_name], inplace=True)
-        return df
+        pass
 
     
     def _get_availability(self, obs_id):
@@ -307,14 +273,7 @@ class MergedChoiceTable(object):
         list of booleans
         
         """
-        # TO DO - seems inefficient?
-
-        a = np.repeat(True, self.alternatives.shape[0])
-        
-        if (self.chosen_alternatives is not None):
-            a = (self.alternatives.index != self.chosen_alternatives[obs_id])
-
-        return a        
+        pass
     
     
     def _get_weights(self, obs_id):
@@ -337,21 +296,7 @@ class MergedChoiceTable(object):
         pd.Series of weights
         
         """
-        if (self.weights is None):
-            return
-            
-        elif (callable(self.weights)):
-            # TO DO - implement
-            pass
-        
-        elif (self.weights_1d == True):
-            return self.weights
-        
-        elif (self.weights_2d == True):
-            return self.weights.loc[obs_id]
-        
-        else:
-            raise ValueError  # unexpected inputs
+        pass
                     
 
     def _build_table(self):
@@ -374,74 +319,7 @@ class MergedChoiceTable(object):
         pd.DataFrame
 
         """
-        n_obs = self.observations.shape[0]
-        
-        oid_name = self.observations.index.name
-        aid_name = self.alternatives.index.name
-        
-        samp_size = self.sample_size
-        if (self.chosen_alternatives is not None):
-            samp_size = self.sample_size - 1
-        
-        obs_ids = np.repeat(self.observations.index.values, samp_size)
-        
-        # SINGLE SAMPLE: this covers cases where we can draw a single, large sample of 
-        # alternatives and distribute them among the choosers, e.g. sampling without 
-        # replacement, with optional alternative-specific weights but NOT weights that 
-        # apply to combinations of observation x alternative
-        
-        if (self.replace == True) & (self.weights is None):
-            
-            alt_ids = np.random.choice(self.alternatives.index.values, 
-                                       replace = True,
-                                       size = n_obs * samp_size)
-        
-        elif (self.replace == True) & (self.weights_1d == True):
-            
-            alt_ids = np.random.choice(self.alternatives.index.values, 
-                                       replace = True,
-                                       p = self.weights/self.weights.sum(),
-                                       size = n_obs * samp_size)
-        
-        # REPEATED SAMPLES: this covers cases where we have to draw separate samples for
-        # each observation, e.g. sampling without replacement, or weights that apply to
-        # combinations of observation x alternative
-        
-        elif (self.replace == False) | (self.weights_2d == True):
-            
-            alt_ids = []
-
-            for obs_id in self.observations.index.values:
-                a = self._get_availability(obs_id)                
-                available_alts = self.alternatives.loc[a].index.values
-                
-                w = self._get_weights(obs_id)
-                if (w is not None):
-                    w = w.loc[a]/w.loc[a].sum()                
-                
-                sampled_alts = np.random.choice(available_alts, replace=self.replace, 
-                                                p=w, size=samp_size).tolist()
-                alt_ids += sampled_alts
-
-        
-        # Append chosen ids if applicable
-        if (self.chosen_alternatives is not None):
-            obs_ids = np.append(obs_ids, self.observations.index.values)
-            alt_ids = np.append(alt_ids, self.chosen_alternatives)
-            chosen = np.append(np.repeat(0, samp_size * n_obs), np.repeat(1, n_obs))
-        
-        df = pd.DataFrame({oid_name: obs_ids, aid_name: alt_ids})
-   
-        df = df.join(self.observations, how='left', on=oid_name)
-        df = df.join(self.alternatives, how='left', on=aid_name)
-        
-        if (self.chosen_alternatives is not None):
-            df['chosen'] = chosen
-            df.sort_values([oid_name, 'chosen'], ascending=False, inplace=True)
-        
-        df = self._merge_interaction_terms(df)
-        df.set_index([oid_name, aid_name], inplace=True)
-        return df
+        pass
         
     
     def to_frame(self):
@@ -458,7 +336,7 @@ class MergedChoiceTable(object):
         pandas.DataFrame
 
         """
-        return self._merged_table
+        pass
 
     
     @property
@@ -472,7 +350,7 @@ class MergedChoiceTable(object):
         str
 
         """
-        return self._merged_table.index.names[0]
+        pass
 
     
     @property
@@ -486,7 +364,7 @@ class MergedChoiceTable(object):
         str
 
         """
-        return self._merged_table.index.names[1]
+        pass
 
     
     @property
@@ -500,9 +378,5 @@ class MergedChoiceTable(object):
         str or None
 
         """
-        if ('chosen' in self._merged_table.columns):
-            return 'chosen'
-        
-        else:
-            return None
+        pass
 
